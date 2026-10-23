@@ -29,6 +29,7 @@
 #include "scroll_letters.hpp"
 #include "scroll_numbers.hpp"
 #include "scroll_symbols.hpp"
+#include "debounce.hpp"
 
 /* ---- Constants ----------------------------------------------------------- */
 
@@ -106,6 +107,12 @@ public:
     std::function<void()>    on_button_b       = nullptr;
     std::function<void()>    on_button_reset   = nullptr;
     std::function<void(int)> on_dial           = nullptr;
+
+    /*
+     * Button debouncer. Its default window (PK_DEBOUNCE_MS) is defined in
+     * debounce.hpp; apps can override it with kit.debounce.set_window().
+     */
+    Debouncer debounce;
 
     /*
      * connect() — mirrors Python connect() exactly:
@@ -289,14 +296,14 @@ public:
         char *p = buf;
         while ((p = strchr(p, '{')) != nullptr) {
             if (strstr(p, "button-down") != nullptr) {
-                if      (strstr(p, "js-up"))     { if (on_joystick_up)    on_joystick_up(); }
-                else if (strstr(p, "js-down"))   { if (on_joystick_down)  on_joystick_down(); }
-                else if (strstr(p, "js-left"))   { if (on_joystick_left)  on_joystick_left(); }
-                else if (strstr(p, "js-right"))  { if (on_joystick_right) on_joystick_right(); }
-                else if (strstr(p, "js-click"))  { if (on_joystick_click) on_joystick_click(); }
-                else if (strstr(p, "btn-A"))     { if (on_button_a)       on_button_a(); }
-                else if (strstr(p, "btn-B"))     { if (on_button_b)       on_button_b(); }
-                else if (strstr(p, "btn-reset")) { if (on_button_reset)   on_button_reset(); }
+                if      (strstr(p, "js-up"))     { if (on_joystick_up    && debounce.accept(PK_BTN_UP))    on_joystick_up(); }
+                else if (strstr(p, "js-down"))   { if (on_joystick_down  && debounce.accept(PK_BTN_DOWN))  on_joystick_down(); }
+                else if (strstr(p, "js-left"))   { if (on_joystick_left  && debounce.accept(PK_BTN_LEFT))  on_joystick_left(); }
+                else if (strstr(p, "js-right"))  { if (on_joystick_right && debounce.accept(PK_BTN_RIGHT)) on_joystick_right(); }
+                else if (strstr(p, "js-click"))  { if (on_joystick_click && debounce.accept(PK_BTN_CLICK)) on_joystick_click(); }
+                else if (strstr(p, "btn-A"))     { if (on_button_a       && debounce.accept(PK_BTN_A))     on_button_a(); }
+                else if (strstr(p, "btn-B"))     { if (on_button_b       && debounce.accept(PK_BTN_B))     on_button_b(); }
+                else if (strstr(p, "btn-reset")) { if (on_button_reset   && debounce.accept(PK_BTN_RESET)) on_button_reset(); }
             } else if (strstr(p, "mode-change") != nullptr) {
                 int val = 0;
                 if      (strstr(p, "offline-1")) val = 0;
